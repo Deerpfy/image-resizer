@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Image Resizer - Local</title>
+  <meta name="description" content="Resize an image entirely in your browser. Nothing is uploaded; every step stays on your device.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#start">Skip to content</a>
+
+  <header class="hero">
+    <div class="wrap hero__inner">
+      <p class="eyebrow eyebrow--accent">Image Resizer</p>
+      <h1 class="hero__title">Resize without<br>the upload.</h1>
+      <p class="hero__lede">Choose an image, set a target size, and download it. Every pixel is processed locally in your browser with the Canvas API - nothing is ever sent anywhere.</p>
+      <ul class="hero__meta" aria-label="Highlights">
+        <li>Fully offline</li>
+        <li>No server</li>
+        <li>Private by design</li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="start" class="wrap main">
+    <div class="console">
+
+      <!-- Source -->
+      <section class="block" aria-labelledby="src-h">
+        <p id="src-h" class="block__label"><span class="block__num">01</span> Source</p>
+
+        <label id="dropzone" class="dropzone" for="file-input">
+          <span class="dropzone__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </span>
+          <span class="dropzone__primary">Choose an image</span>
+          <span class="dropzone__hint">or drag and drop a file here</span>
+          <span class="dropzone__formats">PNG / JPEG / WEBP / GIF</span>
+        </label>
+        <input id="file-input" class="visually-hidden" type="file" accept="image/*">
+        <p id="picker-error" class="msg msg--error" role="alert" hidden></p>
+
+        <div id="source-block" class="loaded" hidden>
+          <figure class="preview">
+            <img id="source-preview" class="preview__img" alt="Preview of the selected source image">
+          </figure>
+          <dl class="specs">
+            <div class="specs__row"><dt>Source size</dt><dd id="source-dims" class="mono">-</dd></div>
+            <div class="specs__row"><dt>Format</dt><dd id="source-type" class="mono">-</dd></div>
+          </dl>
+          <p id="gif-note" class="msg msg--note" hidden>Animated image detected. Only the first frame will be resized.</p>
+        </div>
+      </section>
+
+      <!-- Editor: revealed once an image is loaded -->
+      <div id="editor" hidden>
+
+        <!-- Dimensions -->
+        <section class="block" aria-labelledby="dim-h">
+          <p id="dim-h" class="block__label"><span class="block__num">02</span> Dimensions</p>
+
+          <p class="target" aria-hidden="true">
+            <span id="target-readout" class="target__value mono">0 x 0</span>
+            <span class="target__unit mono">px</span>
+          </p>
+
+          <div class="dims">
+            <div class="field">
+              <label for="width-input">Width</label>
+              <input id="width-input" type="number" inputmode="numeric" min="1" step="1" autocomplete="off">
+            </div>
+            <span class="dims__x mono" aria-hidden="true">x</span>
+            <div class="field">
+              <label for="height-input">Height</label>
+              <input id="height-input" type="number" inputmode="numeric" min="1" step="1" autocomplete="off">
+            </div>
+          </div>
+
+          <label class="check" for="lock-input">
+            <input id="lock-input" type="checkbox" checked>
+            <span>Lock aspect ratio</span>
+          </label>
+
+          <p id="dim-error" class="msg msg--error" role="alert" hidden></p>
+
+          <div class="presets" role="group" aria-label="Scale presets">
+            <button type="button" class="preset" data-scale="0.25">25%</button>
+            <button type="button" class="preset" data-scale="0.5">50%</button>
+            <button type="button" class="preset" data-scale="0.75">75%</button>
+            <button type="button" class="preset" data-scale="1">100%</button>
+          </div>
+        </section>
+
+        <!-- Output -->
+        <section class="block" aria-labelledby="fmt-h">
+          <p id="fmt-h" class="block__label"><span class="block__num">03</span> Output</p>
+
+          <div class="field">
+            <label for="format-select">Format</label>
+            <select id="format-select">
+              <option value="keep">Keep original</option>
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/webp">WEBP</option>
+            </select>
+          </div>
+
+          <div id="quality-group" class="field" hidden>
+            <label for="quality-input">Quality <span id="quality-value" class="mono">0.90</span></label>
+            <input id="quality-input" type="range" min="0.1" max="1" step="0.05" value="0.9">
+          </div>
+
+          <button id="resize-btn" type="button" class="btn btn--primary">Resize image</button>
+          <p id="resize-note" class="msg msg--note" aria-live="polite" hidden></p>
+        </section>
+      </div>
+
+      <!-- Result -->
+      <section id="result" class="block block--result" aria-labelledby="out-h" hidden>
+        <p id="out-h" class="block__label"><span class="block__num">04</span> Result</p>
+        <figure class="preview preview--out">
+          <img id="output-preview" class="preview__img" alt="Preview of the resized image">
+        </figure>
+        <dl class="specs">
+          <div class="specs__row"><dt>Dimensions</dt><dd id="out-dims" class="mono">-</dd></div>
+          <div class="specs__row"><dt>File size</dt><dd id="out-size" class="mono">-</dd></div>
+          <div class="specs__row"><dt>File name</dt><dd id="out-name" class="mono mono--wrap">-</dd></div>
+        </dl>
+        <button id="download-btn" type="button" class="btn btn--dark">Download image</button>
+      </section>
+
+    </div>
+
+    <p class="reassure">All processing happens locally with the Canvas API. No image is ever uploaded.</p>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__inner">
+      <p class="foot__name">Image Resizer</p>
+      <p class="foot__note">A single-purpose offline tool. Open it from disk; it works with no server and no network.</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/tool.js" defer></script>
+</body>
+</html>
